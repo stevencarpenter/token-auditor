@@ -11,7 +11,7 @@ token-auditor is a Python CLI that prints token counts and USD cost for one loca
     uv run ruff format .       # format; CI runs ruff format --check
     uv run ty check .          # type check
     uv run pytest -v           # tests; fails below 100% branch coverage
-    uv run token-auditor --provider claude --cwd "$PWD"   # latest Claude session for this directory, else the latest in any project
+    uv run token-auditor --provider claude --session-file tmp/session.jsonl   # audit one file you built
 
 A change passes when `ruff check`, `ruff format --check`, `ty check`, and `pytest` pass. Together they take about 5 seconds. No check needs Docker, secrets, or paid APIs. `uv sync` needs network on its first run. In a new worktree or clone, run `uv sync --group dev` first. It creates the gitignored `.venv`, and nothing else needs to be copied.
 
@@ -44,6 +44,7 @@ Most changes add or correct a model rate. Rates are USD per 1M tokens.
 - Do not add I/O to `core/`. Put filesystem, environment, and terminal access in `shell/io_adapters.py`.
 - The package has no runtime dependencies (`dependencies = []` in `pyproject.toml`). Use the standard library.
 - Do not commit real session logs, prompts, or credentials. Build test data in `tmp_path`.
+- Run the CLI only with `--session-file` on a file you built. Without it, the CLI reads the newest real session in `~/.codex`, `~/.claude`, or the OpenCode database.
 - Update `README.md` when a flag, an exit code, or an output field changes.
 - Do not edit the version by hand. After each merge to `main`, `.github/workflows/release.yml` writes a UTC date version (`YYYY.MM.DD`, then `.postN`) into the build copy of `pyproject.toml` and `src/token_auditor/__init__.py`, then tags and publishes a GitHub Release. The version on `main` does not change.
 
