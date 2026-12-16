@@ -203,6 +203,20 @@ def test_parse_codex_events_prices_each_turn_at_its_model_and_service_tier() -> 
     assert usage["session_total_cost_usd"] == pytest.approx(35.60)
 
 
+def test_calculate_costs_prices_gpt_6_3_astra_and_gpt_5_6_sol_at_current_rates() -> None:
+    astra = calculate_costs("codex", "gpt-6.3-astra", 2_000_000, 1_000_000, 0, 1_000_000, 0)
+    astra_fast = calculate_costs("codex", "gpt-6.3-astra", 1_000_000, 0, 0, 1_000_000, 0, service_tier="priority")
+    astra_ultrafast = calculate_costs("codex", "gpt-6.3-astra", 1_000_000, 0, 0, 1_000_000, 0, service_tier="ultrafast")
+    sol = calculate_costs("codex", "gpt-5.6-sol", 1_000_000, 0, 0, 1_000_000, 0)
+
+    # gpt-6.3-astra is $8 in / $0.40 cached / $40 out; Fast is 2x and it has no Ultrafast tier.
+    assert astra["session_total_cost_usd"] == pytest.approx(8.0 + 0.40 + 40.0)
+    assert astra_fast["session_total_cost_usd"] == pytest.approx(16.0 + 80.0)
+    assert astra_ultrafast["session_total_cost_usd"] == pytest.approx(8.0 + 40.0)
+    # gpt-5.6-sol's promotional rate ended 2026-11-30: $5 in / $30 out.
+    assert sol["session_total_cost_usd"] == pytest.approx(5.0 + 30.0)
+
+
 def test_calculate_costs_priority_tier_uses_per_model_fast_multiplier() -> None:
     fast = calculate_costs("codex", "gpt-5.5", 1_000_000, 0, 0, 1_000_000, 0, service_tier="priority")
     codex_fast = calculate_costs("codex", "gpt-5.3-codex", 1_000_000, 0, 0, 1_000_000, 0, service_tier="priority")

@@ -89,13 +89,16 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
             "cache_creation_input_tokens": 0.0,
         },
         # GPT-5.6 family rates (per developers.openai.com). Cache reads are discounted by
-        # 90% and cache writes are billed at 1.25x input. Sol's rate is promotional, held
-        # until 2026-11-30 (developers.openai.com/api/docs/pricing, fetched 2026-11-11).
+        # 90% and cache writes are billed at 1.25x input. Sol's promotional $4 in / $20 out
+        # rate ended 2026-11-30, and Sol is back at its launch rate
+        # (developers.openai.com/api/docs/pricing, fetched 2026-12-16). Sessions from the
+        # promotion window therefore price above what was billed. Codex removed Sol and
+        # Terra from its model picker on 2026-12-02; the API still serves them.
         "gpt-5.6-sol": {
-            "input_tokens": 4.000,
-            "cached_input_tokens": 0.400,
-            "output_tokens": 20.000,
-            "cache_creation_input_tokens": 5.000,
+            "input_tokens": 5.000,
+            "cached_input_tokens": 0.500,
+            "output_tokens": 30.000,
+            "cache_creation_input_tokens": 6.250,
         },
         "gpt-5.6-terra": {
             "input_tokens": 2.000,
@@ -111,6 +114,15 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
         },
         # GPT-6 family base rates from developers.openai.com/api/docs/pricing (2026-11-22).
         # The catalog uses short-context rates and the default 30-minute cache-write rate.
+        # https://developers.openai.com/api/docs/models/gpt-6.3-astra (verified 2026-12-16).
+        # Above 272K input tokens its long-context rates apply to the whole request
+        # ($16 in / $0.80 cached / $60 out); that tier is not modeled.
+        "gpt-6.3-astra": {
+            "input_tokens": 8.000,
+            "cached_input_tokens": 0.400,
+            "output_tokens": 40.000,
+            "cache_creation_input_tokens": 10.000,
+        },
         "gpt-6.2-astra": {
             "input_tokens": 8.000,
             "cached_input_tokens": 0.400,
@@ -249,7 +261,7 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
         },
     },
     "opencode": {},
-    # OpenRouter rates (openrouter.ai/api/v1/models, fetched 2026-11-22) for selected models
+    # OpenRouter rates (openrouter.ai/api/v1/models, fetched 2026-12-16) for selected models
     # and aliases. Gemini bills cache storage per token per hour, which this per-token
     # schema cannot express. The Gemini entries use zero for one-time cache writes.
     #
@@ -269,9 +281,9 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
     # of output, so OpenCode's counts cannot be passed to it unchanged.
     "openrouter": {
         "z-ai/glm-5.3-flash": {
-            "input_tokens": 0.0399,
-            "cached_input_tokens": 0.030,
-            "output_tokens": 0.0784,
+            "input_tokens": 0.074,
+            "cached_input_tokens": 0.020,
+            "output_tokens": 0.240,
             "cache_creation_input_tokens": 0.0,
         },
         "z-ai/glm-5.2": {
@@ -283,7 +295,7 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
         "moonshotai/kimi-k3": {
             "input_tokens": 0.192,
             "cached_input_tokens": 0.182,
-            "output_tokens": 16.000,
+            "output_tokens": 15.900,
             "cache_creation_input_tokens": 0.0,
         },
         "minimax/minimax-m3": {
@@ -295,15 +307,15 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
         # deepseek-v4-pro is a floating pointer to the latest dated build, which is
         # priced differently from the 0813 snapshot; both are logged, so both are listed.
         "deepseek/deepseek-v4-pro": {
-            "input_tokens": 0.900,
+            "input_tokens": 0.888188,
             "cached_input_tokens": 0.200,
-            "output_tokens": 1.500,
+            "output_tokens": 1.5082,
             "cache_creation_input_tokens": 0.0,
         },
         "deepseek/deepseek-v4-pro-0813": {
-            "input_tokens": 1.320,
-            "cached_input_tokens": 0.044,
-            "output_tokens": 3.960,
+            "input_tokens": 0.660,
+            "cached_input_tokens": 0.022,
+            "output_tokens": 1.980,
             "cache_creation_input_tokens": 0.0,
         },
         "google/gemini-3.6-flash": {
@@ -333,9 +345,9 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
         # "~"-prefixed ids are OpenRouter floating aliases that track whatever the
         # upstream vendor currently ships, so these rates move without the id changing.
         "~moonshotai/kimi-latest": {
-            "input_tokens": 0.1824,
-            "cached_input_tokens": 0.180,
-            "output_tokens": 11.0055,
+            "input_tokens": 0.192,
+            "cached_input_tokens": 0.182,
+            "output_tokens": 15.900,
             "cache_creation_input_tokens": 0.0,
         },
         "~anthropic/claude-fable-latest": {
@@ -364,6 +376,7 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
 # standard rate, per developers.openai.com/api/docs/pricing. Codex records the tier in
 # thread_settings_applied events. Models without a Fast-mode row are billed at standard rates.
 CODEX_FAST_MODE_MULTIPLIER: dict[str, float] = {
+    "gpt-6.3-astra": 2.0,
     "gpt-6.2-astra": 2.0,
     "gpt-6.2-sol": 2.0,
     "gpt-6-astra": 2.0,
@@ -381,6 +394,7 @@ CODEX_FAST_MODE_MULTIPLIER: dict[str, float] = {
 }
 
 # List multipliers for the "ultrafast" service tier (developers.openai.com/api/docs/pricing).
+# GPT-6.3 Astra has no Ultrafast tier, so it bills at standard rates.
 CODEX_ULTRAFAST_MODE_MULTIPLIER: dict[str, float] = {
     "gpt-6.2-astra": 6.0,
     "gpt-6.2-sol": 6.0,
