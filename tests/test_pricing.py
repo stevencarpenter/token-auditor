@@ -40,9 +40,9 @@ def test_resolve_pricing_model_handles_current_fleet_models() -> None:
     assert resolve_pricing_model("codex", "gpt-5.6-luna-2026-06-26") == "gpt-5.6-luna"
     # Bare Claude aliases (logged for some sessions) map to the current fleet.
     assert resolve_pricing_model("claude", "fable") == "claude-fable-5-2"
-    assert resolve_pricing_model("claude", "opus") == "claude-opus-5-5"
-    assert resolve_pricing_model("claude", "opus[1m]") == "claude-opus-5-5"
-    assert resolve_pricing_model("claude", "sonnet") == "claude-sonnet-5-5"
+    assert resolve_pricing_model("claude", "opus") == "claude-opus-5-6"
+    assert resolve_pricing_model("claude", "opus[1m]") == "claude-opus-5-6"
+    assert resolve_pricing_model("claude", "sonnet") == "claude-sonnet-5-6"
     assert resolve_pricing_model("claude", "haiku") == "claude-haiku-5-5"
 
 
@@ -56,8 +56,10 @@ def test_resolve_pricing_model_handles_gpt_6_family(model: str) -> None:
     "model",
     (
         "claude-haiku-5-5",
+        "claude-sonnet-5-6",
         "claude-sonnet-5-5",
         "claude-sonnet-5",
+        "claude-opus-5-6",
         "claude-opus-5-5",
         "claude-opus-5",
         "claude-opus-4-8",
@@ -77,6 +79,8 @@ def test_resolve_pricing_model_prefix_order_keeps_longer_ids_from_falling_back()
     # The prefix table is ordered: a dated snapshot of the newer model must not match the
     # shorter prefix of its predecessor (Opus 5.5 vs 5, Sonnet 5.5 vs 5, Fable 5.1 vs 5), and
     # Opus 5 must not swallow the 4.x ids.
+    assert resolve_pricing_model("claude", "claude-opus-5-6-20261221") == "claude-opus-5-6"
+    assert resolve_pricing_model("claude", "claude-sonnet-5-6-20261221") == "claude-sonnet-5-6"
     assert resolve_pricing_model("claude", "claude-opus-5-5-20260915") == "claude-opus-5-5"
     assert resolve_pricing_model("claude", "claude-opus-5-20260715") == "claude-opus-5"
     assert resolve_pricing_model("claude", "claude-sonnet-5-5-20260928") == "claude-sonnet-5-5"
@@ -218,3 +222,17 @@ def test_calculate_costs_prices_fable_5_2_fast_mode_at_2x_with_0_025x_cache_read
     assert costs["cached_input_cost_usd"] == pytest.approx(0.40)
     assert costs["cache_creation_input_cost_usd"] == pytest.approx(32.0)
     assert costs["output_cost_usd"] == pytest.approx(80.0)
+
+
+@pytest.mark.parametrize(
+    ("model", "speed", "expected"),
+    (
+        ("claude-opus-5-6", "", (4.0, 0.20, 5.0, 20.0)),
+        ("claude-opus-5-6", "fast", (8.0, 0.40, 10.0, 40.0)),
+        ("claude-sonnet-5-6", "", (2.0, 0.10, 2.5, 10.0)),
+    ),
+)
+def test_calculate_costs_prices_claude_5_6_models(model: str, speed: str, expected: tuple[float, float, float, float]) -> None:
+    costs = calculate_costs("claude", model, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 0, speed=speed)
+
+    assert (costs["input_cost_usd"], costs["cached_input_cost_usd"], costs["cache_creation_input_cost_usd"], costs["output_cost_usd"]) == pytest.approx(expected)

@@ -191,6 +191,14 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
             "cache_creation_input_tokens": 12.50,
             "output_tokens": 50.00,
         },
+        # Opus 5.6 and Sonnet 5.6 keep the 5.5 rates, including 0.05x cache reads
+        # (platform.claude.com/docs/en/about-claude/pricing, fetched 2026-12-21).
+        "claude-opus-5-6": {
+            "input_tokens": 4.00,
+            "cached_input_tokens": 0.20,
+            "cache_creation_input_tokens": 5.00,
+            "output_tokens": 20.00,
+        },
         # Opus 5.5 undercuts Opus 5 and prices cache reads at 0.05x input ($0.20/MTok).
         "claude-opus-5-5": {
             "input_tokens": 4.00,
@@ -222,6 +230,12 @@ TOKEN_PRICING_USD_PER_1M: dict[str, dict[str, dict[str, float]]] = {
             "cached_input_tokens": 0.50,
             "cache_creation_input_tokens": 6.25,
             "output_tokens": 25.00,
+        },
+        "claude-sonnet-5-6": {
+            "input_tokens": 2.00,
+            "cached_input_tokens": 0.10,
+            "cache_creation_input_tokens": 2.50,
+            "output_tokens": 10.00,
         },
         # Sonnet 5.5 prices cache reads at 0.05x input ($0.10/MTok), unlike Sonnet 5's 0.1x.
         "claude-sonnet-5-5": {
@@ -415,6 +429,8 @@ MODEL_PRICING_ALIASES: dict[str, dict[str, str]] = {
         "claude-mythos-5-2[1m]": "claude-fable-5-2",
         "claude-fable-5-1[1m]": "claude-fable-5-1",
         "claude-fable-5[1m]": "claude-fable-5",
+        "claude-opus-5-6[1m]": "claude-opus-5-6",
+        "claude-sonnet-5-6[1m]": "claude-sonnet-5-6",
         "claude-opus-5-5[1m]": "claude-opus-5-5",
         "claude-haiku-5-5[1m]": "claude-haiku-5-5",
         "claude-opus-5[1m]": "claude-opus-5",
@@ -432,9 +448,9 @@ MODEL_PRICING_ALIASES: dict[str, dict[str, str]] = {
         # its current fleet member. `fable` resolves to Fable 5.2 from Claude Code v2.1.321
         # (code.claude.com/docs/en/model-config), so older `fable` sessions price at 5.2 rates.
         "fable": "claude-fable-5-2",
-        "opus": "claude-opus-5-5",
-        "opus[1m]": "claude-opus-5-5",
-        "sonnet": "claude-sonnet-5-5",
+        "opus": "claude-opus-5-6",
+        "opus[1m]": "claude-opus-5-6",
+        "sonnet": "claude-sonnet-5-6",
         # code.claude.com/docs/en/model-config: `haiku` is Haiku 5.5 on the Anthropic API
         # and Haiku 4.5 on Bedrock, Google Cloud and Foundry.
         "haiku": "claude-haiku-5-5",
@@ -457,11 +473,13 @@ MODEL_PRICING_PREFIX_ALIASES: dict[str, tuple[tuple[str, str], ...]] = {
         ("claude-mythos-5-2-", "claude-fable-5-2"),
         ("claude-mythos-5-1", "claude-fable-5-1"),
         ("claude-mythos-5", "claude-fable-5"),
-        # Same trap: "claude-opus-5-5" must precede "claude-opus-5" (Opus 5 costs 1.25x).
+        # Same trap: the 5.x point releases must precede "claude-opus-5" (Opus 5 costs 1.25x).
+        ("claude-opus-5-6", "claude-opus-5-6"),
         ("claude-opus-5-5", "claude-opus-5-5"),
         ("claude-opus-5", "claude-opus-5"),
         ("claude-opus-4-8", "claude-opus-4-8"),
         ("claude-opus-4-7", "claude-opus-4-7"),
+        ("claude-sonnet-5-6", "claude-sonnet-5-6"),
         ("claude-sonnet-5-5", "claude-sonnet-5-5"),
         ("claude-sonnet-5", "claude-sonnet-5"),
         ("claude-opus-4-5", "claude-opus-4-6"),
@@ -479,7 +497,7 @@ LONG_CONTEXT_INPUT_THRESHOLD: int = 200_000
 # cache reads + cache writes) bill at the higher rates below. Other models keep the default.
 LONG_CONTEXT_INPUT_THRESHOLD_BY_MODEL: dict[str, int] = {"claude-haiku-5-5": 100_000}
 
-# Long-context (>200K input) pricing. As of Opus 5.5, Opus 5, Opus 4.6/4.7/4.8 and Sonnet 4.6, Anthropic
+# Long-context (>200K input) pricing. As of Opus 5.6, Sonnet 5.6, Opus 5.5, Opus 5, Opus 4.6/4.7/4.8 and Sonnet 4.6, Anthropic
 # bills the full 1M context window at *standard* rates — there is no >200K surcharge
 # (https://platform.claude.com/docs/en/about-claude/pricing, which states these models
 # "include the full 1M token context window at standard pricing"). These entries therefore
@@ -490,11 +508,13 @@ LONG_CONTEXT_PRICING_USD_PER_1M: dict[str, dict[str, float]] = {
     "claude-fable-5-2": TOKEN_PRICING_USD_PER_1M["claude"]["claude-fable-5-2"],
     "claude-fable-5-1": TOKEN_PRICING_USD_PER_1M["claude"]["claude-fable-5-1"],
     "claude-fable-5": TOKEN_PRICING_USD_PER_1M["claude"]["claude-fable-5"],
+    "claude-opus-5-6": TOKEN_PRICING_USD_PER_1M["claude"]["claude-opus-5-6"],
     "claude-opus-5-5": TOKEN_PRICING_USD_PER_1M["claude"]["claude-opus-5-5"],
     "claude-opus-5": TOKEN_PRICING_USD_PER_1M["claude"]["claude-opus-5"],
     "claude-opus-4-8": TOKEN_PRICING_USD_PER_1M["claude"]["claude-opus-4-8"],
     "claude-opus-4-7": TOKEN_PRICING_USD_PER_1M["claude"]["claude-opus-4-7"],
     "claude-opus-4-6": TOKEN_PRICING_USD_PER_1M["claude"]["claude-opus-4-6"],
+    "claude-sonnet-5-6": TOKEN_PRICING_USD_PER_1M["claude"]["claude-sonnet-5-6"],
     "claude-sonnet-5-5": TOKEN_PRICING_USD_PER_1M["claude"]["claude-sonnet-5-5"],
     "claude-sonnet-5": TOKEN_PRICING_USD_PER_1M["claude"]["claude-sonnet-5"],
     "claude-sonnet-4-6": TOKEN_PRICING_USD_PER_1M["claude"]["claude-sonnet-4-6"],
@@ -508,9 +528,9 @@ LONG_CONTEXT_PRICING_USD_PER_1M: dict[str, dict[str, float]] = {
 
 # Applied when a message's usage.speed is "fast"; model IDs do not distinguish fast mode. Fast mode includes 1M context at no additional charge. The
 # multiplier is NOT uniform: Opus 4.6/4.7 fast mode was 6x standard ($30 in / $150 out), while
-# Fable 5.2, Opus 4.8, Opus 5, and Opus 5.5 fast mode is 2x standard ($16/$80, $10/$50, $10/$50,
-# $8/$40). Cache read and 5-min cache write keep each model's standard multipliers off its fast
-# input rate (0.025x cache read on Fable 5.2, 0.05x on Opus 5.5, 0.1x elsewhere; 1.25x cache
+# Fable 5.2, Opus 4.8, Opus 5, Opus 5.5, and Opus 5.6 fast mode is 2x standard ($16/$80, $10/$50,
+# $10/$50, $8/$40, $8/$40). Cache read and 5-min cache write keep each model's standard multipliers off its fast
+# input rate (0.025x cache read on Fable 5.2, 0.05x on Opus 5.5 and 5.6, 0.1x elsewhere; 1.25x cache
 # write). Opus 4.7 fast mode has been withdrawn and Opus 4.6 fast requests now run and bill at
 # standard rates; their rates are kept here for auditing historical sessions.
 FAST_MODE_PRICING_USD_PER_1M: dict[str, dict[str, float]] = {
@@ -519,6 +539,12 @@ FAST_MODE_PRICING_USD_PER_1M: dict[str, dict[str, float]] = {
         "cached_input_tokens": 0.40,
         "cache_creation_input_tokens": 20.00,
         "output_tokens": 80.00,
+    },
+    "claude-opus-5-6": {
+        "input_tokens": 8.00,
+        "cached_input_tokens": 0.40,
+        "cache_creation_input_tokens": 10.00,
+        "output_tokens": 40.00,
     },
     "claude-opus-5-5": {
         "input_tokens": 8.00,
